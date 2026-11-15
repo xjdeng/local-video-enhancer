@@ -63,6 +63,35 @@ Environment variables: `VIDEO_ENHANCER_FFMPEG`, `VIDEO_ENHANCER_FFPROBE`, and `V
 
 ## Processing rules
 
+### Image metadata cleanup
+
+```powershell
+.\scripts\enhancer.cmd image-metadata "C:\images" --recursive --dry-run
+.\scripts\enhancer.cmd image-metadata "C:\images" --recursive
+.\scripts\enhancer.cmd image-metadata "C:\images\photo.jpg" --overwrite
+```
+
+The command accepts JPEG, PNG (including APNG), and WebP (including animated WebP).
+Default mode writes dirty images to `output_images` beside the input file or inside the input directory.
+It keeps filenames and relative subdirectories. Use `--output-parent PATH` to place `output_images` elsewhere.
+Clean inputs and identical existing copies are skipped. A different file at the destination is reported
+as a conflict and preserved. `--overwrite` replaces the original after successful validation.
+Dry runs report decisions without writing anything. Use `image-metadata --help` for all options.
+
+This command uses Pillow for validation and runs without FFmpeg, GPU inference, or model weights.
+Pillow is included in project setup. For an image-only install, run `python -m pip install ".[image]"`
+in a Python 3.10+ environment and invoke `python -m enhancer image-metadata`.
+
+The cleanup keeps encoded image data intact. It removes embedded descriptions, GPS, timestamps,
+camera details, thumbnails, comments, IPTC, and XMP. It retains ICC profiles, EXIF orientation and
+supported color space, gamma, and interoperability values, plus the format's native color,
+transparency, pixel density/aspect, and animation data where present.
+Standard XMP-only orientation is carried into EXIF. JPEG multi-picture files and files with
+appended payloads, such as motion photos, report an error. Cleanup applies to embedded image
+metadata. ICC profiles can carry their own descriptive fields.
+
+### Video enhancement
+
 - **VSR:** upscale when the shorter encoded dimension is below target. Preserve display aspect ratio and orientation; never downscale. NVENC uses even-pixel dimensions, with technical sample-aspect-ratio correction where needed. Examples: 1280x720 to 1920x1080, 720x1280 to 1080x1920, and 640x480 to 1440x1080.
 - **RIFE:** interpolate only when average FPS is below 23.5 and below target. Preserve existing 23.976/24, 25, 29.97/30, 60 and higher rates. Evaluate fractional timesteps directly, without a 32 FPS intermediate. Scene cuts hold the preceding frame until the cut.
 - **Metadata:** clean tags, chapters and auxiliary streams independently. Metadata-only work copies video and MP4-compatible audio packets without re-encoding.

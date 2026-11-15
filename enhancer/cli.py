@@ -23,10 +23,22 @@ def fps_value(value):
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "image-metadata":
+        try:
+            from .image_cli import main as image_main
+        except ModuleNotFoundError as exc:
+            if exc.name != "PIL":
+                raise
+            print("Image metadata cleanup requires Pillow. Install the image extra or use the project environment.",
+                  file=sys.stderr)
+            return 1
+
+        return image_main(argv[1:])
     p = HelpOnErrorParser(
         prog="enhancer", description="Local NVIDIA VSR HIGH + RIFE 4.25 + metadata cleanup",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
-        epilog='Examples: enhancer "C:\\clips" --dry-run | enhancer "C:\\clips\\video.mp4" --overwrite')
+        epilog='For image metadata cleanup, run enhancer image-metadata --help.')
     p.add_argument("input", type=Path, help="Input video file or directory; quote paths containing spaces")
     p.add_argument("--recursive", action="store_true", help="Include subdirectories, excluding previous output folders")
     p.add_argument("--dry-run", action="store_true", help="Show required operations without processing files")

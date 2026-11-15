@@ -10,6 +10,9 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
 
+[project.optional-dependencies]
+image = ["Pillow>=12.3.0"]
+
 [project.scripts]
 video-enhance = "enhancer.cli:main"
 
